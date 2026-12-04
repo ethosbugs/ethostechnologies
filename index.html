@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#040905">
+<meta name="theme-color" content="#040905">\n<meta name="description" content="Ethos: biblioteca de juegos online. Explora, guarda favoritos y juega desde un solo lugar.">
 <title>Ethos — Biblioteca de juegos</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' rx='16' fill='%234cff6a'/%3E%3Cpath d='M22.5 15.5H57.5V22.5H29.5V36.5H50.5V43.5H29.5V57.5H57.5V64.5H22.5Z' fill='%2304150a'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -418,6 +418,9 @@ body.lux h1 em{text-shadow:0 0 24px #ffcf5a,0 0 40px rgba(255,207,90,.4)}
 body.lux .btn.primary{box-shadow:5px 5px 0 #4a2f0a,0 0 20px rgba(255,207,90,.3)}
 body.lux .hud{box-shadow:8px 8px 0 #2a1508,0 0 30px rgba(255,207,90,.08)}
 
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
 @media(max-width:900px){
   .pass-row{grid-template-columns:50px 1fr 1fr}
   .pass-row .lvl{grid-column:1/-1;text-align:left;padding:4px 8px}
@@ -438,12 +441,11 @@ body.lux .hud{box-shadow:8px 8px 0 #2a1508,0 0 30px rgba(255,207,90,.08)}
   <div class="auth-box">
     <h2 id="authTitle">ETHOS OS</h2>
     <p id="authSubtitle">Inicia sesión para continuar</p>
-    <input class="input" id="authEmail" type="email" placeholder="Correo electrónico">
-    <input class="input" id="authPass" type="password" placeholder="Contraseña">
+    <input class="input" id="authEmail" type="email" placeholder="Correo electrónico" autocomplete="username" required>
+    <input class="input" id="authPass" type="password" placeholder="Contraseña" autocomplete="current-password" required>
     <button class="btn primary lg" id="authBtn">ENTRAR</button>
     <div class="auth-msg" id="authMsg"></div>
     <div class="auth-toggle" id="authToggle">¿No tienes cuenta? Regístrate aquí</div>
-    <div class="auth-toggle" id="authAdmin" style="color:var(--gold)">[ Acceso Admin Rápido ]</div>
   </div>
 </div>
 
@@ -531,7 +533,7 @@ body.lux .hud{box-shadow:8px 8px 0 #2a1508,0 0 30px rgba(255,207,90,.08)}
       <h2>&gt; ACCESO ADMIN</h2>
       <p>Inicia sesión para gestionar los juegos.</p>
       <form id="gateForm" style="display:grid;gap:12px">
-        <input class="input" type="email" id="email" placeholder="Email" value="ericaguera02@gmail.com" required>
+        <input class="input" type="email" id="email" placeholder="Email" required autocomplete="username">
         <input class="input" type="password" id="pass" placeholder="Contraseña" required autocomplete="current-password">
         <button class="btn primary lg" type="submit" id="loginBtn">Entrar</button>
         <div class="msg" id="gateMsg"></div>
@@ -825,11 +827,31 @@ const defaultState = (email) => {
 
 function loadUserState(user) {
   const key = "ethos_gstate_" + user.uid;
-  try { 
-    const s = localStorage.getItem(key); 
-    if (s) gstate = Object.assign(defaultState(user.email), JSON.parse(s)); 
-    else gstate = defaultState(user.email);
-  } catch (e) { gstate = defaultState(user.email); }
+  const base = defaultState(user.email);
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || "null");
+    if (!saved || typeof saved !== "object" || Array.isArray(saved)) {
+      gstate = base;
+      return;
+    }
+    // Merge nested state too: prevents crashes after updates or partial/corrupt saves.
+    gstate = {
+      ...base,
+      ...saved,
+      streak: { ...base.streak, ...(saved.streak && typeof saved.streak === "object" ? saved.streak : {}) },
+      achievements: saved.achievements && typeof saved.achievements === "object" ? saved.achievements : {},
+      inventory: Array.isArray(saved.inventory) ? saved.inventory : [],
+      equipped: { ...base.equipped, ...(saved.equipped && typeof saved.equipped === "object" ? saved.equipped : {}) },
+      profile: { ...base.profile, ...(saved.profile && typeof saved.profile === "object" ? saved.profile : {}) },
+      pass: { ...base.pass, ...(saved.pass && typeof saved.pass === "object" ? saved.pass : {}) },
+      weekly: { ...base.weekly, ...(saved.weekly && typeof saved.weekly === "object" ? saved.weekly : {}) }
+    };
+    if (!Array.isArray(gstate.pass.claimedFree)) gstate.pass.claimedFree = [];
+    if (!Array.isArray(gstate.pass.claimedPrem)) gstate.pass.claimedPrem = [];
+    if (!Array.isArray(gstate.weekly.completed)) gstate.weekly.completed = [];
+  } catch (e) {
+    gstate = base;
+  }
 }
 
 function saveState() { 
@@ -847,23 +869,11 @@ $("authToggle").onclick = () => {
   $("authMsg").textContent = "";
 };
 
-$("authAdmin").onclick = () => {
-  // Backdoor admin sin contraseña
-  $("authEmail").value = ADMIN_EMAIL;
-  $("authPass").value = "admin1234";
-  $("authBtn").click();
-};
-
 $("authBtn").onclick = async () => {
   const email = $("authEmail").value.trim();
   const pass = $("authPass").value;
   if (!email) return $("authMsg").textContent = "Pon un correo válido.";
   
-  // Admin bypass
-  if (email === ADMIN_EMAIL && !pass) {
-    $("authPass").value = "admin1234"; // Hack para Firebase
-  }
-
   $("authBtn").disabled = true;
   $("authMsg").textContent = "Procesando...";
 
@@ -874,7 +884,7 @@ $("authBtn").onclick = async () => {
       toast("Correo enviado. Revisa tu bandeja de entrada.", false, true);
       $("authMsg").textContent = "Verifica tu correo.";
     } else {
-      await auth.signInWithEmailAndPassword(email, $("authPass").value || "admin1234");
+      await auth.signInWithEmailAndPassword(email, pass);
     }
   } catch (err) {
     $("authMsg").textContent = err.message.includes("password") ? "Contraseña incorrecta." : "Error al entrar.";
@@ -975,9 +985,12 @@ document.addEventListener("click", e => { if (e.target.closest(".btn") && gstate
 /* ============ Racha ============ */
 function checkStreak() {
   if (!gstate) return;
-  const today = new Date().toDateString(), last = gstate.streak.last;
+  const todayDate = new Date();
+  const today = todayDate.toDateString(), last = gstate.streak.last;
   if (last === today) return;
-  const yesterday = new Date(Date.now() - 86400000).toDateString();
+  // Compare calendar dates, not 24-hour milliseconds (DST can shift a day).
+  const yesterdayDate = new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate() - 1);
+  const yesterday = yesterdayDate.toDateString();
   if (last === yesterday) gstate.streak.count++; else gstate.streak.count = 1;
   gstate.streak.last = today;
   addCoins(Math.min(25, 5 * gstate.streak.count));
@@ -1361,8 +1374,19 @@ document.addEventListener("click", e => { if (!e.target.closest("#themes")) $("t
 /* ============ Jocs (Firebase) ============ */
 let juegos = [], cat = "ALL", favs = leer("ethos_favs"), recientes = leer("ethos_recent"), error = false, actual = null, unsub = null;
 async function cargar() {
-  $("lista").innerHTML = "<div class='skel'></div>".repeat(6);
   if (unsub) { unsub(); unsub = null; }
+  // Show the last cached library immediately; Firestore will refresh it when connected.
+  try {
+    const cached = JSON.parse(localStorage.getItem("ethos_cache_games") || "[]");
+    if (Array.isArray(cached) && cached.length) {
+      juegos = cached.filter(j => j && typeof j === "object" && safeUrl(j.url));
+      renderTodo();
+    } else {
+      $("lista").innerHTML = "<div class='skel'></div>".repeat(6);
+    }
+  } catch (e) {
+    $("lista").innerHTML = "<div class='skel'></div>".repeat(6);
+  }
   try {
     unsub = db.collection("games").onSnapshot(snap => {
       juegos = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); error = false;
@@ -1385,7 +1409,7 @@ function tarjeta(j, i = 0) {
   let tileContent = "", tileClass = "tile";
   if (logo) tileContent = "<img src='" + esc(logo) + "' alt='' loading='lazy' onerror=\"this.parentNode.classList.add('soon-mode');this.remove()\">";
   else { tileClass += " soon-mode"; tileContent = "<span class='soon'>&gt; LOGO<br>COMING SOON</span>"; }
-  return "<article class='card " + (abierto?"open":"") + "' tabindex='0' data-id='" + esc(j.id) + "' style='animation-delay:" + (Math.min(i,12)*40) + "ms'><div class='bar'><span>" + esc(slug(j.nombre||"juego")) + "</span><span class='bar-r'>" + (j.noEmbed?"<span class='ext'>↗</span>":"") + "<button class='fav' data-fav='" + esc(j.id) + "'>" + (esFav?"★":"☆") + "</button></span></div><div class='" + tileClass + "'>" + tileContent + "<div class='play'><span>&gt; JUGAR</span></div></div><div class='foot'><div class='row'><h3>" + esc(nombre) + "</h3>" + (j.category?"<span class='tag'>" + esc(j.category) + "</span>":"") + "</div><div class='go'>&gt; JUGAR</div></div></article>";
+  return "<article class='card " + (abierto?"open":"") + "' tabindex='0' role='button' aria-label='Jugar a " + esc(nombre) + "' data-id='" + esc(j.id) + "' style='animation-delay:" + (Math.min(i,12)*40) + "ms'><div class='bar'><span>" + esc(slug(j.nombre||"juego")) + "</span><span class='bar-r'>" + (j.noEmbed?"<span class='ext'>↗</span>":"") + "<button class='fav' data-fav='" + esc(j.id) + "'>" + (esFav?"★":"☆") + "</button></span></div><div class='" + tileClass + "'>" + tileContent + "<div class='play'><span>&gt; JUGAR</span></div></div><div class='foot'><div class='row'><h3>" + esc(nombre) + "</h3>" + (j.category?"<span class='tag'>" + esc(j.category) + "</span>":"") + "</div><div class='go'>&gt; JUGAR</div></div></article>";
 }
 const vacio = msg => "<p class='empty'>" + msg + "</p>";
 
@@ -1428,7 +1452,7 @@ function onCards(e) {
   if (fv) {
     e.stopPropagation(); const id = fv.dataset.fav, wasFav = favs.includes(id);
     favs = wasFav ? favs.filter(x => x !== id) : favs.concat([id]);
-    localStorage.setItem("ethos_favs", JSON.stringify(favs));
+    try { localStorage.setItem("ethos_favs", JSON.stringify(favs)); } catch (e) {}
     if (!wasFav && favs.length === 1) unlockAchievement("first_fav");
     if (cat === "FAVS" && !favs.length) cat = "ALL";
     renderTodo(); return;
@@ -1438,7 +1462,12 @@ function onCards(e) {
 ["lista", "destacados", "recientes"].forEach(id => {
   const el = $(id); if (!el) return;
   el.addEventListener("click", onCards);
-  el.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList.contains("card")) e.target.click(); });
+  el.addEventListener("keydown", e => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("card")) {
+      e.preventDefault();
+      e.target.click();
+    }
+  });
 });
 $("chips").addEventListener("click", e => {
   const b = e.target.closest("[data-cat]"); if (!b) return;
@@ -1466,7 +1495,7 @@ let focusAntes = null, noRespTimer = null;
 function abrir(j) {
   const url = j && safeUrl(j.url); if (!url) return toast("URL inválida", true);
   recientes = [j.id].concat(recientes.filter(id => id !== j.id)).slice(0, 8);
-  localStorage.setItem("ethos_recent", JSON.stringify(recientes));
+  try { localStorage.setItem("ethos_recent", JSON.stringify(recientes)); } catch (e) {}
   if (j.noEmbed) { window.open(url, "_blank", "noopener"); return; }
   focusAntes = document.activeElement; actual = j;
   $("playerTitle").textContent = j.nombre || ""; $("playerFrame").src = url; $("btnMark").hidden = !logueado();
