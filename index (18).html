@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#040905">
+<meta name="description" content="Ethos: biblioteca de juegos online. Explora, guarda favoritos y juega desde un solo lugar.">
+<title>Ethos — Biblioteca de juegos</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' rx='16' fill='%234cff6a'/%3E%3Cpath d='M22.5 15.5H57.5V22.5H29.5V36.5H50.5V43.5H29.5V57.5H57.5V64.5H22.5Z' fill='%2304150a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<section class="auth" id="auth" hidden>
+  <div class="box">
+    <h2 id="aTitle">ETHOS</h2>
+    <p id="aSub">Inicia sesión para continuar</p>
+    <input class="input" id="aEmail" type="email" placeholder="Correo electrónico" autocomplete="username">
+    <input class="input" id="aPass" type="password" placeholder="Contraseña" autocomplete="current-password">
+    <button class="btn primary" id="aBtn">Entrar</button>
+    <div class="msg" id="aMsg" role="status"></div>
+    <button class="link" id="aToggle">¿No tienes cuenta? Regístrate</button>
+  </div>
+</section>
+
+<div class="app" id="app" hidden>
+  <header class="top">
+    <a class="brand" href="#/"><span class="mark">E</span><span class="bn">ETHOS</span></a>
+    <nav class="nav" aria-label="Principal">
+      <a href="#/" data-nav="home"><i>⌂</i><span>Inicio</span></a>
+      <a href="#/games" data-nav="games"><i>▦</i><span>Juegos</span></a>
+      <a href="#/pass" data-nav="pass"><i>★</i><span>Pase</span></a>
+      <a href="#/shop" data-nav="shop"><i>◈</i><span>Tienda</span></a>
+      <a href="#/admin" data-nav="admin" id="navAdmin" hidden><i>⚙</i><span>Admin</span></a>
+    </nav>
+    <div class="tools">
+      <span class="coins" title="Monedas">🪙 <b id="coinsTop">0</b></span>
+      <button class="btn sm" id="btnMusic" title="Música (M)">♪</button>
+      <button class="btn sm" id="btnLite" title="Modo ligero (sin efectos CRT)">◐</button>
+      <button class="me" id="btnMe" title="Tu perfil"><span id="meIcon">🎮</span><b id="meName">Jugador</b></button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="view" data-view="home">
+      <div class="hero">
+        <div>
+          <p class="cmd">visitante@ethos:~$ ./jugar --sin-instalar</p>
+          <h1>Juega sin instalar.<br><em>Todo en un solo lugar.</em><span class="cur">_</span></h1>
+        </div>
+        <div class="hud">
+          <div><span>Juegos</span><b id="stGames">---</b></div>
+          <div><span>Favoritos</span><b id="stFavs">0</b></div>
+          <div><span>Racha</span><b id="stStreak">0d</b></div>
+          <div><span>Nivel</span><b id="stLvl">0</b></div>
+        </div>
+      </div>
+      <label class="search big"><span aria-hidden="true">⌕</span><input class="input" id="qHome" type="search" placeholder="Busca un juego…  ( / )"></label>
+      <div id="secRec"><h2 class="sh">Continuar jugando</h2><div class="grid" id="gRec"></div></div>
+      <h2 class="sh">Añadidos recientemente</h2><div class="grid" id="gNew"></div>
+      <footer>Ethos Technologies · v9.0 <span>M música · Esc Esc salir · / buscar</span></footer>
+    </section>
+
+    <section class="view" data-view="games" hidden>
+      <h2 class="ph">Juegos <small id="count"></small></h2>
+      <div class="bar">
+        <label class="search"><span aria-hidden="true">⌕</span><input class="input" id="q" type="search" placeholder="Buscar juego o categoría"></label>
+        <select class="input" id="sort"><option value="fav">Favoritos primero</option><option value="az">A → Z</option><option value="new">Más nuevos</option><option value="pop">Más jugados</option></select>
+        <button class="btn" id="btnRnd">Al azar</button>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="grid" id="gAll"></div>
+    </section>
+
+    <section class="view" data-view="pass" hidden>
+      <h2 class="ph">Pase de temporada <small>Navidad ❄</small></h2>
+      <div class="passhead" id="passHead"></div>
+      <div class="track" id="track"></div>
+    </section>
+
+    <section class="view" data-view="shop" hidden>
+      <h2 class="ph">Tienda <small>Temas permanentes</small></h2>
+      <div class="shop" id="shop"></div>
+    </section>
+
+    <section class="view" data-view="admin" hidden>
+      <h2 class="ph">Admin</h2>
+      <form class="aform" id="aForm">
+        <input class="input" id="fNom" placeholder="Nombre" required maxlength="80">
+        <input class="input" id="fCat" placeholder="Categoría">
+        <input class="input full" id="fUrl" type="url" placeholder="URL del juego (https://…)" required>
+        <input class="input full" id="fLogo" type="url" placeholder="Logo (opcional)">
+        <label class="chk full"><input type="checkbox" id="fNoEmb"> No carga dentro de Ethos</label>
+        <button class="btn primary full" type="submit" id="fSave">Guardar juego</button>
+        <button class="btn full" type="button" id="fCancel" hidden>Cancelar edición</button>
+      </form>
+      <div id="aList"></div>
+    </section>
+  </main>
+</div>
+
+<div class="player" id="player" hidden>
+  <div class="pbar">
+    <strong id="pTitle"></strong><span class="ld" id="pLd">Cargando…</span>
+    <span class="sp"></span>
+    <button class="btn sm" id="pReload" title="Recargar">↻</button>
+    <button class="btn sm" id="pFull" title="Pantalla completa">⛶</button>
+    <button class="btn sm" id="pTab" title="Abrir en pestaña">↗</button>
+    <button class="btn sm" id="pPanic" title="Esc Esc">▤</button>
+    <button class="btn sm danger" id="pClose" title="Cerrar">✕</button>
+  </div>
+  <div class="warn" id="pWarn" hidden>Este juego no responde. <button class="btn sm" id="pWTab">Abrir en pestaña</button> <button class="btn sm" id="pWX">Ignorar</button></div>
+  <iframe id="pFrame" allow="fullscreen; autoplay; gamepad; clipboard-write" referrerpolicy="no-referrer"></iframe>
+</div>
+
+<div class="modal" id="meModal" hidden>
+  <div class="box">
+    <h3>Tu perfil</h3>
+    <div class="icons" id="icons"></div>
+    <div class="row"><input class="input" id="nameIn" maxlength="16" placeholder="Tu nombre"><button class="btn primary" id="nameSave">Guardar</button></div>
+    <button class="btn danger" id="btnReset">Borrar mi progreso</button>
+    <button class="btn" id="btnOut">Cerrar sesión</button>
+    <button class="btn" id="meClose">Cerrar</button>
+  </div>
+</div>
+
+<aside class="music" id="music" hidden>
+  <div class="mh"><strong>♪ Ousify</strong><button class="btn sm" id="mX">✕</button></div>
+  <iframe id="mFrame" allow="autoplay; encrypted-media; fullscreen" referrerpolicy="no-referrer"></iframe>
+</aside>
+<div class="roulette" id="roulette" hidden>
+  <div class="rbox">
+    <p class="rl" id="rLabel">> Girando…</p>
+    <div class="rwrap"><i class="ptr"></i><div class="wheel" id="rWheel"></div><i class="hub"></i></div>
+    <div class="rn" id="rName"></div>
+    <div class="row" id="rAct" hidden><button class="btn primary" id="rGo">Jugar ahora</button><button class="btn" id="rAgain">Otra vez</button><button class="btn danger" id="rClose">Cerrar</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
