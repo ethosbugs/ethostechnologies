@@ -4,39 +4,45 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#0b0f0c">
+<meta name="theme-color" content="#c2500a">
 <title>Mi checklist</title>
 <style>
-:root{--bg:#f4f6f3;--card:#fff;--txt:#131a15;--mut:#66736a;--line:#dfe5df;--acc:#12843a;--on:#fff;--hot:#b87400;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#0b0f0c;--card:#141a16;--txt:#e9f3eb;--mut:#8fa095;--line:#242e27;--acc:#4cff6a;--on:#04150a;--hot:#ffc857;color-scheme:dark}}
-*{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
-body{background:var(--bg);color:var(--txt);font:16px/1.5 system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-main{max-width:680px;margin:auto;padding:24px 16px 140px}
+:root{--w:#fff;--mut:#ffe3cf;--ink:#8a2f04;--g:rgba(255,255,255,.14);--b:rgba(255,255,255,.32);color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html{background:#8f3005}
+body{color:var(--w);font:16px/1.45 -apple-system,system-ui,sans-serif;min-height:100vh;padding-top:env(safe-area-inset-top)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at 10% 8%,#ff9d3c,transparent 45%),radial-gradient(circle at 95% 55%,#ff6a13,transparent 42%),linear-gradient(160deg,#e0600c,#a83a06 55%,#6e2303)}
+main{max-width:640px;margin:auto;padding:22px 16px calc(120px + env(safe-area-inset-bottom))}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px}
-button.p{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:700}
-input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
-:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button,section,input:not([type=checkbox]),select,textarea,.box,#toast{background:var(--g);border:1px solid var(--b);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 20px rgba(70,20,0,.22)}
+button{cursor:pointer;border-radius:99px;padding:10px 18px;font-weight:600;background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.08));transition:transform .12s,background .2s}
+button:hover{background:rgba(255,255,255,.3)}button:active{transform:scale(.94)}
+button.p{background:linear-gradient(180deg,#fff,rgba(255,236,222,.86));color:var(--ink)}
+input,select,textarea{width:100%;border-radius:16px;padding:11px 14px}
+::placeholder{color:var(--mut)}option{color:#222}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
 header{display:flex;justify-content:space-between;align-items:center;gap:8px}
-h1{font-size:26px}small,.mut{color:var(--mut);font-size:13px}
-.bar{height:8px;background:var(--line);border-radius:9px;margin:12px 0 16px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);transition:width .3s}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0}.chips button{white-space:nowrap;border-radius:99px}.chips .on{background:var(--txt);color:var(--bg)}
-section{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:14px;padding:4px 12px}
-h2{display:flex;align-items:center;gap:8px;font-size:14px;padding:10px 0;text-transform:uppercase;letter-spacing:.05em}
-h2 span{flex:1;cursor:pointer}
-.ic{border:0;background:none;padding:6px 8px;color:var(--mut)}
-.t{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
-.t input{width:22px;height:22px;accent-color:var(--acc);flex:none}
-.t p{flex:1;cursor:pointer;overflow-wrap:anywhere}.t.done p{text-decoration:line-through;color:var(--mut)}
-.star.on{color:var(--hot)}
-details summary{color:var(--mut);font-size:13px;padding:8px 0;cursor:pointer;border-top:1px solid var(--line)}
-#add{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
-#add div{max-width:648px;margin:auto;display:flex;gap:8px}#add select{width:36%}#add button{flex:none}
-.ov{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:16px;z-index:5}
-.box{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:20px;width:100%;max-width:440px;display:grid;gap:10px;max-height:90vh;overflow:auto}
+h1{font-size:30px;letter-spacing:-.02em}small,.mut{color:var(--mut);font-size:13px}
+.bar{height:6px;background:var(--g);border-radius:9px;margin:14px 0 4px;overflow:hidden}.bar i{display:block;height:100%;background:#fff;transition:width .35s}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 16px;scrollbar-width:none}.chips button{white-space:nowrap;padding:8px 15px}.chips .on{background:#fff;color:var(--ink)}
+section{border-radius:24px;margin-bottom:14px;padding:4px 16px}
+h2{display:flex;align-items:center;font-size:17px;padding:10px 0;cursor:pointer}h2 span{flex:1}
+.ic{border:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:6px 8px;color:var(--mut)}
+.t{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--g)}
+.t input{appearance:none;-webkit-appearance:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--mut);flex:none;cursor:pointer;display:grid;place-items:center}
+.t input:checked{background:#fff}.t input:checked::after{content:"✓";color:var(--ink);font-weight:800}
+.t p{flex:1;cursor:pointer;overflow-wrap:anywhere}.t.done p{text-decoration:line-through;opacity:.6}
+.star{opacity:.45}.star.on{opacity:1;color:#ffe066}
+details summary{color:var(--mut);font-size:13px;padding:9px 0;cursor:pointer;border-top:1px solid var(--g)}
+.foot{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}.foot button{font-size:13px;padding:8px 14px}
+#add{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
+#add div{max-width:616px;margin:auto;display:flex;gap:8px}#add select{width:34%}#add input{min-width:0}#add button{flex:none;width:48px;padding:0;font-size:22px}
+#add input,#add select{background:rgba(150,52,6,.72)}
+.ov{position:fixed;inset:0;background:rgba(70,22,0,.6);display:grid;place-items:center;padding:16px;z-index:5}
+.box{border-radius:28px;padding:22px;width:100%;max-width:420px;display:grid;gap:11px;max-height:90vh;overflow:auto;background:rgba(190,70,8,.72)}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1}
-#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--txt);color:var(--bg);border-radius:12px;padding:10px 14px;display:flex;gap:12px;align-items:center;white-space:nowrap;z-index:9}
-#toast button{background:none;border:0;color:inherit;font-weight:700;text-decoration:underline;padding:0}
+#toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:rgba(110,35,3,.85);border-radius:99px;padding:10px 18px;display:flex;gap:14px;align-items:center;width:max-content;max-width:calc(100% - 24px);z-index:9}
+#toast button{background:none;border:0;box-shadow:none;padding:0;text-decoration:underline}
 </style></head><body>
 <div class="ov" id="login" hidden><form class="box" id="lForm"><h1>Mi checklist</h1>
 <input id="lEmail" type="email" placeholder="Correo" autocomplete="username" required>
@@ -45,23 +51,19 @@ details summary{color:var(--mut);font-size:13px;padding:8px 0;cursor:pointer;bor
 <main id="app" hidden>
 <header><div><h1>Mi checklist</h1><small id="status">Conectando…</small></div><button id="bIA" class="p">✨ IA</button></header>
 <div class="bar"><i id="prog"></i></div>
-<input id="q" type="search" placeholder="Buscar tarea">
 <div class="chips" id="chips"></div>
 <div id="list"></div>
-<div class="row"><button id="bCat">+ Categoría</button><button id="bClean">Quitar hechas</button><button id="bOut">Salir</button></div>
+<div class="foot"><button id="bCat">+ Categoría</button><button id="bClean">Quitar hechas</button><button id="bOut">Salir</button></div>
 <form id="add"><div><select id="aCat" aria-label="Categoría"></select><input id="aTxt" placeholder="Nueva tarea" maxlength="200"><button class="p" aria-label="Añadir">+</button></div></form>
 </main>
 <div class="ov" id="edit" hidden><form class="box" id="eForm"><b>Editar tarea</b>
 <textarea id="eTxt" rows="3" required></textarea><select id="eCat" aria-label="Categoría"></select>
 <div class="row"><button type="button" id="eUp">↑ Subir</button><button type="button" id="eDown">↓ Bajar</button><button type="button" id="eDel">Borrar</button></div>
 <div class="row"><button type="button" data-close>Cancelar</button><button class="p">Guardar</button></div></form></div>
-<div class="ov" id="ia" hidden><div class="box"><b>Actualizar con una IA</b>
-<small>1. Copia esto y pégalo en Claude, ChatGPT o Gemini, diciendo qué cambiar.</small>
-<div class="row"><button class="p" id="bCopy">Copiar JSON</button><button id="bDown">Descargar JSON</button></div>
-<small>Opcional: si la IA no sabe qué hacer con el JSON, copia también el prompt.</small>
-<div class="row"><button id="bPrompt">Copiar prompt</button></div>
-<small>2. Pega aquí el JSON que te devuelva, o sube el archivo.</small>
-<textarea id="paste" rows="6" placeholder="{ … }"></textarea><input type="file" id="file" accept=".json,application/json">
+<div class="ov" id="ia" hidden><div class="box"><b>Actualizar con IA</b>
+<button class="p" id="bCopy">Copiar JSON</button>
+<button id="bPrompt">Copiar prompt (opcional)</button>
+<textarea id="paste" rows="5" placeholder="Pega aquí el JSON actualizado" aria-label="JSON actualizado"></textarea>
 <div class="row"><button data-close>Cerrar</button><button class="p" id="bImp">Importar</button></div></div></div>
 <div id="toast" hidden><span></span><button>Deshacer</button></div>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
@@ -81,7 +83,6 @@ const DEF=[["Web Ethos Games","Pedir indexación de la portada","Pedir indexaci�
 const PROMPT="Esta es mi checklist en JSON. Devuélveme el JSON completo actualizado con la misma estructura (categories > name, tasks > text, done, today). Si digo que algo está hecho, quítalo. Si digo que hay que hacer algo, añádelo en la categoría que mejor encaje (o crea una). today:true significa que es para hoy. No cambies nada que no te pida. Devuelve solo el JSON, sin explicaciones.\n\nMis cambios: ";
 let data,unsub,filter="all",editing,prev;
 const mk=(text,o={})=>({id:uid(),text:String(text),done:!!o.done,today:!!o.today});
-const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 
 auth.onAuthStateChanged(u=>{
   const ok=!!u&&(u.email||"").toLowerCase()===ADMIN;
@@ -109,20 +110,19 @@ const find=id=>{for(const c of data.categories){const i=c.tasks.findIndex(t=>t.i
 function row(t){return `<div class="t ${t.done?"done":""}" data-id="${esc(t.id)}"><input type="checkbox" ${t.done?"checked":""} aria-label="Hecha"><p>${esc(t.text)}</p><button class="ic star ${t.today?"on":""}" aria-label="Para hoy">★</button></div>`}
 function render(){
   if(!data)return;
-  const all=data.categories.flatMap(c=>c.tasks),done=all.filter(t=>t.done).length,q=norm($("q").value);
+  const all=data.categories.flatMap(c=>c.tasks),done=all.filter(t=>t.done).length;
   $("prog").style.width=(all.length?done/all.length*100:0)+"%";
   const chips=[["all","Todo "+(all.length-done)],["today","★ Hoy "+all.filter(t=>t.today&&!t.done).length],...data.categories.map(c=>[c.id,c.name])];
   if(!chips.some(c=>c[0]===filter))filter="all";
   $("chips").innerHTML=chips.map(([k,n])=>`<button data-f="${esc(k)}" class="${k===filter?"on":""}">${esc(n)}</button>`).join("");
   $("list").innerHTML=data.categories.filter(c=>filter==="all"||filter==="today"||filter===c.id).map(c=>{
-    const ts=c.tasks.filter(t=>norm(t.text).includes(q)&&(filter!=="today"||t.today));
-    if(!ts.length&&(q||filter==="today"))return"";
-    const open=ts.filter(t=>!t.done),fin=ts.filter(t=>t.done),shut=c.shut&&!q;
+    const ts=c.tasks.filter(t=>filter!=="today"||t.today);
+    if(!ts.length&&filter==="today")return"";
+    const open=ts.filter(t=>!t.done),fin=ts.filter(t=>t.done),shut=c.shut&&filter!=="today";
     return `<section data-c="${esc(c.id)}"><h2><span>${shut?"▸":"▾"} ${esc(c.name)} <small>${open.length}</small></span><button class="ic ren" aria-label="Renombrar">✎</button></h2>${shut?"":open.map(row).join("")+(fin.length?`<details><summary>Hechas (${fin.length})</summary>${fin.map(row).join("")}</details>`:"")}</section>`}).join("")||'<p class="mut">No hay tareas aquí.</p>';
   const sel=$("aCat").value,opts=data.categories.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
   $("aCat").innerHTML=opts;if(data.categories.some(c=>c.id===sel))$("aCat").value=sel;
 }
-$("q").oninput=render;
 $("chips").onclick=e=>{const b=e.target.closest("[data-f]");if(!b)return;filter=b.dataset.f;if(data.categories.some(c=>c.id===filter))$("aCat").value=filter;render()};
 $("list").onclick=e=>{
   const sec=e.target.closest("[data-c]");if(!sec)return;
@@ -148,15 +148,12 @@ $("bClean").onclick=()=>data&&change(()=>data.categories.forEach(c=>c.tasks=c.ta
 const json=()=>JSON.stringify({version:1,categories:data.categories.map(c=>({name:c.name,tasks:c.tasks.map(({text,done,today})=>({text,done,today:!!today}))}))},null,1);
 $("bIA").onclick=()=>$("ia").hidden=false;
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest(".ov").hidden=true);
-$("bCopy").onclick=()=>navigator.clipboard.writeText(json()).then(()=>{const b=$("bCopy");b.textContent="¡Copiado!";setTimeout(()=>b.textContent="Copiar JSON",2000)},()=>toast("No se pudo copiar, usa Descargar JSON"));
-$("bPrompt").onclick=()=>navigator.clipboard.writeText(PROMPT).then(()=>{const b=$("bPrompt");b.textContent="¡Copiado!";setTimeout(()=>b.textContent="Copiar prompt",2000)},()=>toast("No se pudo copiar el prompt"));
-function down(name,text){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-$("bDown").onclick=()=>down("checklist.json",json());
-$("file").onchange=async e=>{const f=e.target.files[0];if(f)$("paste").value=await f.text()};
+$("bCopy").onclick=()=>navigator.clipboard.writeText(json()).then(()=>{const b=$("bCopy");b.textContent="¡Copiado!";setTimeout(()=>b.textContent="Copiar JSON",2000)},()=>toast("No se pudo copiar, inténtalo otra vez"));
+$("bPrompt").onclick=()=>navigator.clipboard.writeText(PROMPT).then(()=>{const b=$("bPrompt");b.textContent="¡Copiado!";setTimeout(()=>b.textContent="Copiar prompt (opcional)",2000)},()=>toast("No se pudo copiar el prompt"));
 $("bImp").onclick=()=>{try{
   const s=$("paste").value,j=JSON.parse(s.slice(s.indexOf("{"),s.lastIndexOf("}")+1));
   const cats=j.categories.map(c=>({id:uid(),name:String(c.name),tasks:c.tasks.map(t=>mk(t.text,t))}));
   change(()=>data.categories=cats,"Lista importada: "+cats.reduce((n,c)=>n+c.tasks.length,0)+" tareas");
-  $("ia").hidden=true;$("paste").value="";$("file").value="";
+  $("ia").hidden=true;$("paste").value="";
  }catch{toast("Ese JSON no es válido")}};
 </script></body></html>
