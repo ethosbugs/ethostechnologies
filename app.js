@@ -1,7 +1,6 @@
 "use strict";
 firebase.initializeApp({apiKey:"AIzaSyBEtMYOTg4fBGyShbULdGCuW76nwlUIfiI",authDomain:"ethosgames-a1bc1.firebaseapp.com",projectId:"ethosgames-a1bc1",storageBucket:"ethosgames-a1bc1.firebasestorage.app",messagingSenderId:"877649560017",appId:"1:877649560017:web:598a7bc006323627ab60f0"});
-const db=firebase.firestore(),auth=firebase.auth();
-auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
+const db=firebase.firestore();
 const ADMIN="ericaguera02@gmail.com",OUSIFY="https://ousify-main.vercel.app/",PANIC="https://docs.google.com/document/";
 
 /* ---------- Utils ---------- */
@@ -25,9 +24,11 @@ function applyTheme(k){const t=THEMES[k]||THEMES.fosforo;document.documentElemen
 /* ---------- Estado (local; la nube con Google queda en el roadmap) ---------- */
 let user=null,S=null;
 const defState=e=>({coins:0,xp:0,streak:{last:null,count:0},inv:["fosforo"],theme:"fosforo",name:(e||"Jugador").split("@")[0].slice(0,16),icon:"🎮",premium:false,claimed:[],opened:{},lite:false});
-function load(u){const b=defState(u.email),s=rd("ethos_s_"+u.uid,null);S=s&&typeof s==="object"?{...b,...s,streak:{...b.streak,...(s.streak||{})}}:b;
+const KEY="ethos_s_local";
+function oldSave(){try{const k=Object.keys(localStorage).find(k=>k.startsWith("ethos_s_"));return k?rd(k,null):null}catch{return null}}
+function load(){const b=defState(),s=rd(KEY,null)||oldSave();S=s&&typeof s==="object"?{...b,...s,streak:{...b.streak,...(s.streak||{})}}:b;
   ["inv","claimed"].forEach(k=>{if(!Array.isArray(S[k]))S[k]=b[k]});if(!S.opened||typeof S.opened!=="object")S.opened={}}
-const save=()=>user&&wr("ethos_s_"+user.uid,S);
+const save=()=>S&&wr(KEY,S);
 const level=()=>Math.min(30,Math.floor(S.xp/500));
 function anim(el,to){const from=parseInt(el.textContent.replace(/\D/g,""))||0,t0=performance.now();const f=n=>{const p=Math.min(1,(n-t0)/500);el.textContent=Math.round(from+(to-from)*p).toLocaleString("es");if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 function addCoins(n){S.coins=Math.max(0,S.coins+n);save();paintTop();if(n>0)toast("+"+n+" 🪙")}
@@ -38,22 +39,14 @@ function streak(){const d=new Date(),today=d.toDateString();if(S.streak.last===t
   S.streak.count=S.streak.last===y?S.streak.count+1:1;S.streak.last=today;
   const c=S.streak.count;addCoins(Math.min(25,5*c));addXP(50+20*Math.min(c,30));if(c===7)addCoins(50);if(c===30)addCoins(200);save()}
 
-/* ---------- Auth ---------- */
-let reg=false;
-const AERR={"auth/invalid-email":"El correo no es válido.","auth/user-not-found":"No existe una cuenta con ese correo.","auth/wrong-password":"Contraseña incorrecta.","auth/invalid-credential":"Correo o contraseña incorrectos.","auth/email-already-in-use":"Ese correo ya tiene cuenta.","auth/weak-password":"Usa al menos 6 caracteres.","auth/too-many-requests":"Demasiados intentos. Espera un momento.","auth/network-request-failed":"Sin conexión. Revisa tu red."};
-$("aToggle").onclick=()=>{reg=!reg;$("aTitle").textContent=reg?"REGISTRO":"ETHOS";$("aSub").textContent=reg?"Crea una cuenta nueva":"Inicia sesión para continuar";$("aBtn").textContent=reg?"Registrarse":"Entrar";$("aToggle").textContent=reg?"¿Ya tienes cuenta? Inicia sesión":"¿No tienes cuenta? Regístrate";$("aMsg").textContent=""};
-$("aBtn").onclick=async()=>{const e=$("aEmail").value.trim(),p=$("aPass").value;if(!e||!p)return $("aMsg").textContent="Escribe tu correo y tu contraseña.";
-  $("aBtn").disabled=true;$("aMsg").style.color="var(--mut)";$("aMsg").textContent="Procesando…";
-  try{if(reg){const c=await auth.createUserWithEmailAndPassword(e,p);await c.user.sendEmailVerification();$("aMsg").textContent="Te enviamos un correo. Verifícalo y vuelve a entrar.";await auth.signOut();reg=true;$("aToggle").click()}
-    else await auth.signInWithEmailAndPassword(e,p)}
-  catch(x){$("aMsg").style.color="var(--red)";$("aMsg").textContent=AERR[x.code]||"No se pudo entrar. Inténtalo de nuevo."}
-  $("aBtn").disabled=false};
-[$("aEmail"),$("aPass")].forEach(i=>i.addEventListener("keydown",e=>{if(e.key==="Enter")$("aBtn").click()}));
-auth.onAuthStateChanged(u=>{
-  if(u){if(!u.emailVerified&&u.email.toLowerCase()!==ADMIN){$("aMsg").style.color="var(--red)";$("aMsg").textContent="Verifica tu correo antes de entrar.";auth.signOut();return}
-    user=u;load(u);applyTheme(S.theme);$("auth").hidden=true;$("app").hidden=false;paintTop();streak();route();loadGames()}
-  else{user=null;S=null;if(unsub){unsub();unsub=null}$("auth").hidden=false;$("app").hidden=true;$("aPass").value=""}});
-const isAdmin=()=>!!user&&user.email.toLowerCase()===ADMIN;
+/* ---------- Acceso de admin (Firebase Auth solo se carga en #/admin) ---------- */
+let auth=null,authP=null;
+function loadAuth(){return authP||(authP=new Promise((ok,ko)=>{const s=document.createElement("script");s.src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js";
+  s.onload=()=>{auth=firebase.auth();auth.onAuthStateChanged(u=>{user=u;paintTop();paintAdmin()});ok()};s.onerror=()=>{authP=null;s.remove();ko()};document.head.appendChild(s)}))}
+const isAdmin=()=>!!user&&(user.email||"").toLowerCase()===ADMIN;
+$("aLogin").addEventListener("submit",async e=>{e.preventDefault();$("aMsg").textContent="";
+  try{await loadAuth();await auth.signInWithEmailAndPassword($("aEmail").value.trim(),$("aPass").value);$("aPass").value="";if(!isAdmin()){await auth.signOut();$("aMsg").textContent="Esa cuenta no es admin."}}
+  catch{$("aMsg").textContent="No se pudo entrar. Revisa el correo y la contraseña."}});
 
 /* ---------- Juegos ---------- */
 let games=[],cat="ALL",favs=rd("ethos_favs",[]),recent=rd("ethos_recent",[]),current=null,unsub=null,first=true;
@@ -81,7 +74,7 @@ function paint(){if(!S)return;
   $("gAll").innerHTML=res.length?res.map(card).join(""):"<p class='empty'>Ningún juego coincide. Prueba con otra palabra o categoría.</p>";
   $("count").textContent=res.length+(res.length===1?" juego":" juegos");
   if(first&&games.length){first=false;["gAll","gNew","gRec"].forEach(i=>$(i).classList.add("stagger"));setTimeout(()=>["gAll","gNew","gRec"].forEach(i=>$(i).classList.remove("stagger")),900);document.querySelectorAll(".card").forEach((c,i)=>c.style.animationDelay=Math.min(i,10)*40+"ms")}
-  if(!$("app").hidden&&location.hash==="#/admin")paintAdmin();
+  if(location.hash==="#/admin")paintAdmin();
   if(location.hash==="#/shop"||location.hash==="#/pass")return}
 function onCards(e){
   const fv=e.target.closest("[data-fav]");
@@ -169,14 +162,14 @@ function paintMe(){$("icons").innerHTML=ICONS.map(i=>`<button data-ic="${i}" cla
 $("btnMe").onclick=()=>{paintMe();$("meModal").hidden=false};$("meClose").onclick=()=>$("meModal").hidden=true;
 $("icons").addEventListener("click",e=>{const b=e.target.closest("[data-ic]");if(b){S.icon=b.dataset.ic;save();paintTop();paintMe()}});
 $("nameSave").onclick=()=>{const n=$("nameIn").value.trim();if(!n)return toast("Escribe un nombre",true);S.name=n.slice(0,16);save();paintTop();toast("Nombre actualizado")};
-$("btnOut").onclick=()=>{$("meModal").hidden=true;auth.signOut()};
-$("btnReset").onclick=()=>{if(!confirm("¿Borrar monedas, nivel, temas y racha? No se puede deshacer."))return;localStorage.removeItem("ethos_s_"+user.uid);load(user);applyTheme(S.theme);save();paintTop();$("meModal").hidden=true;route();toast("Progreso borrado")};
+$("btnOut").onclick=()=>auth&&auth.signOut();
+$("btnReset").onclick=()=>{if(!confirm("¿Borrar monedas, nivel, temas y racha? No se puede deshacer."))return;try{Object.keys(localStorage).filter(k=>k.startsWith("ethos_s_")).forEach(k=>localStorage.removeItem(k))}catch{}load();applyTheme(S.theme);save();paintTop();$("meModal").hidden=true;route();toast("Progreso borrado")};
 $("meModal").addEventListener("click",e=>{if(e.target===$("meModal"))$("meModal").hidden=true});
 
 /* ---------- Admin (la seguridad real va en las reglas de Firestore) ---------- */
 let editId=null;
 function resetForm(){$("aForm").reset();editId=null;$("fSave").textContent="Guardar juego";$("fCancel").hidden=true}
-function paintAdmin(){if(!isAdmin()){$("aList").innerHTML="<p class='empty'>No tienes acceso.</p>";return}
+function paintAdmin(){const ok=isAdmin();$("aLogin").hidden=ok;$("aPanel").hidden=!ok;if(!ok)return;
   $("aList").innerHTML=[...games].sort((a,b)=>okName(b)-okName(a)||coll.compare(a.nombre||"",b.nombre||"")).map(j=>`<div class="arow"><span>${esc(okName(j)?j.nombre:"(sin nombre)")} <small class="tag">${esc(j.category||"Sin cat.")}${j.noEmbed?" ↗":""}</small></span><span><button class="btn sm" data-blk="${esc(j.id)}">${j.noEmbed?"Quitar ↗":"Marcar ↗"}</button> <button class="btn sm" data-edit="${esc(j.id)}">Editar</button> <button class="btn sm danger" data-del="${esc(j.id)}">Eliminar</button></span></div>`).join("")||"<p class='empty'>No hay juegos.</p>"}
 $("aForm").addEventListener("submit",async e=>{e.preventDefault();if(!isAdmin())return;
   const url=safeUrl($("fUrl").value),lr=$("fLogo").value.trim(),logo=lr?safeUrl(lr):"";if(!url||(lr&&!logo))return toast("Revisa las URLs",true);
@@ -194,6 +187,9 @@ $("aList").addEventListener("click",async e=>{if(!isAdmin())return;const ed=e.ta
 function route(){if(!S)return;const h=location.hash.replace(/^#\/?/,""),v=["games","pass","shop","admin"].includes(h)?h:"home";
   document.querySelectorAll(".view").forEach(s=>s.hidden=s.dataset.view!==v);
   document.querySelectorAll("[data-nav]").forEach(a=>a.classList.toggle("on",a.dataset.nav===v));
-  document.title={home:"Ethos — Biblioteca de juegos",games:"Juegos — Ethos",pass:"Pase — Ethos",shop:"Tienda — Ethos",admin:"Admin — Ethos"}[v];
-  if(v==="pass")paintPass();if(v==="shop")paintShop();if(v==="admin")paintAdmin();scrollTo(0,0)}
+  document.title={home:"Ethos — Juegos online gratis sin descargar",games:"Juegos — Ethos",pass:"Pase — Ethos",shop:"Tienda — Ethos",admin:"Admin — Ethos"}[v];
+  if(v==="pass")paintPass();if(v==="shop")paintShop();if(v==="admin"){paintAdmin();loadAuth().catch(()=>toast("Sin conexión",true))}scrollTo(0,0)}
 addEventListener("hashchange",route);
+
+/* ---------- Arranque (sin login) ---------- */
+load();applyTheme(S.theme);paintTop();streak();route();loadGames();

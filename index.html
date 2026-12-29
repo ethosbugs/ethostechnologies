@@ -4,8 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#040905">
-<meta name="description" content="Ethos: biblioteca de juegos online. Explora, guarda favoritos y juega desde un solo lugar.">
-<title>Ethos — Biblioteca de juegos</title>
+<meta name="description" content="Juega online gratis en Ethos, sin descargas ni registro. Biblioteca de juegos en el navegador con favoritos, ruleta y pase de temporada.">
+<title>Ethos — Juegos online gratis sin descargar</title>
+<link rel="canonical" href="https://ethostechnologies.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:site_name" content="Ethos">
+<meta property="og:title" content="Ethos — Juegos online gratis sin descargar">
+<meta property="og:description" content="Juega online gratis en Ethos, sin descargas ni registro. Biblioteca de juegos en el navegador con favoritos, ruleta y pase de temporada.">
+<meta property="og:url" content="https://ethostechnologies.vercel.app/">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Ethos","url":"https://ethostechnologies.vercel.app/","inLanguage":"es","description":"Juega online gratis en Ethos, sin descargas ni registro. Biblioteca de juegos en el navegador con favoritos, ruleta y pase de temporada."}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' rx='16' fill='%234cff6a'/%3E%3Cpath d='M22.5 15.5H57.5V22.5H29.5V36.5H50.5V43.5H29.5V57.5H57.5V64.5H22.5Z' fill='%2304150a'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,19 +23,7 @@
 </head>
 <body>
 
-<section class="auth" id="auth" hidden>
-  <div class="box">
-    <h2 id="aTitle">ETHOS</h2>
-    <p id="aSub">Inicia sesión para continuar</p>
-    <input class="input" id="aEmail" type="email" placeholder="Correo electrónico" autocomplete="username">
-    <input class="input" id="aPass" type="password" placeholder="Contraseña" autocomplete="current-password">
-    <button class="btn primary" id="aBtn">Entrar</button>
-    <div class="msg" id="aMsg" role="status"></div>
-    <button class="link" id="aToggle">¿No tienes cuenta? Regístrate</button>
-  </div>
-</section>
-
-<div class="app" id="app" hidden>
+<div class="app" id="app">
   <header class="top">
     <a class="brand" href="#/"><span class="mark">E</span><span class="bn">ETHOS</span></a>
     <nav class="nav" aria-label="Principal">
@@ -50,6 +47,7 @@
         <div>
           <p class="cmd">visitante@ethos:~$ ./jugar --sin-instalar</p>
           <h1>Juega sin instalar.<br><em>Todo en un solo lugar.</em><span class="cur">_</span></h1>
+          <p class="lead">Juegos online gratis directamente en tu navegador, sin descargas ni registro.</p>
         </div>
         <div class="hud">
           <div><span>Juegos</span><b id="stGames">---</b></div>
@@ -61,6 +59,15 @@
       <label class="search big"><span aria-hidden="true">⌕</span><input class="input" id="qHome" type="search" placeholder="Busca un juego…  ( / )"></label>
       <div id="secRec"><h2 class="sh">Continuar jugando</h2><div class="grid" id="gRec"></div></div>
       <h2 class="sh">Añadidos recientemente</h2><div class="grid" id="gNew"></div>
+      <section class="faq" aria-labelledby="faqT">
+        <h2 class="sh" id="faqT">Preguntas frecuentes</h2>
+        <details><summary>¿Ethos es gratis?</summary><p>Sí. Puedes jugar sin pagar. Las monedas y el pase son virtuales y se consiguen jugando.</p></details>
+        <details><summary>¿Necesito crear una cuenta?</summary><p>No. Entra, elige un juego y empieza a jugar.</p></details>
+        <details><summary>¿Tengo que descargar o instalar algo?</summary><p>No. Los juegos se abren en el navegador.</p></details>
+        <details><summary>¿Dónde se guarda mi progreso?</summary><p>En este navegador. Si borras sus datos o cambias de dispositivo, no se conserva.</p></details>
+        <details><summary>¿Funciona en el móvil?</summary><p>La web sí. Algún juego puede necesitar teclado y funcionar mejor en ordenador.</p></details>
+        <details><summary>Un juego no carga, ¿qué hago?</summary><p>Pulsa el botón ↻ para recargarlo o ↗ para abrirlo en una pestaña nueva.</p></details>
+      </section>
       <footer>Ethos Technologies · v9.0 <span>M música · Esc Esc salir · / buscar</span></footer>
     </section>
 
@@ -88,6 +95,14 @@
 
     <section class="view" data-view="admin" hidden>
       <h2 class="ph">Admin</h2>
+      <form class="aform" id="aLogin">
+        <input class="input full" id="aEmail" type="email" placeholder="Correo" autocomplete="username" required>
+        <input class="input full" id="aPass" type="password" placeholder="Contraseña" autocomplete="current-password" required>
+        <button class="btn primary full" id="aBtn">Entrar como admin</button>
+        <div class="msg full" id="aMsg" role="status"></div>
+      </form>
+      <div id="aPanel" hidden>
+      <button class="btn sm" id="btnOut">Cerrar sesión de admin</button>
       <form class="aform" id="aForm">
         <input class="input" id="fNom" placeholder="Nombre" required maxlength="80">
         <input class="input" id="fCat" placeholder="Categoría">
@@ -98,6 +113,7 @@
         <button class="btn full" type="button" id="fCancel" hidden>Cancelar edición</button>
       </form>
       <div id="aList"></div>
+      </div>
     </section>
   </main>
 </div>
@@ -122,7 +138,6 @@
     <div class="icons" id="icons"></div>
     <div class="row"><input class="input" id="nameIn" maxlength="16" placeholder="Tu nombre"><button class="btn primary" id="nameSave">Guardar</button></div>
     <button class="btn danger" id="btnReset">Borrar mi progreso</button>
-    <button class="btn" id="btnOut">Cerrar sesión</button>
     <button class="btn" id="meClose">Cerrar</button>
   </div>
 </div>
@@ -142,7 +157,6 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
 <script src="app.js"></script>
 </body>
