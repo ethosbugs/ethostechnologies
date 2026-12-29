@@ -187,7 +187,7 @@ $("aList").addEventListener("click",async e=>{if(!isAdmin())return;const ed=e.ta
 function route(){if(!S)return;const h=location.hash.replace(/^#\/?/,""),v=["games","pass","shop","admin"].includes(h)?h:"home";
   document.querySelectorAll(".view").forEach(s=>s.hidden=s.dataset.view!==v);
   document.querySelectorAll("[data-nav]").forEach(a=>a.classList.toggle("on",a.dataset.nav===v));
-  document.title={home:"Ethos — Juegos online gratis sin descargar",games:"Juegos — Ethos",pass:"Pase — Ethos",shop:"Tienda — Ethos",admin:"Admin — Ethos"}[v];
+  document.title={home:"Ethos Games — Juegos online gratis, retro e iframe",games:"Juegos — Ethos",pass:"Pase — Ethos",shop:"Tienda — Ethos",admin:"Admin — Ethos"}[v];
   if(v==="pass")paintPass();if(v==="shop")paintShop();if(v==="admin"){paintAdmin();loadAuth().catch(()=>toast("Sin conexión",true))}scrollTo(0,0)}
 addEventListener("hashchange",route);
 
