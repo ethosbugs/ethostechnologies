@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b0f0c">
+<title>Mi checklist</title>
+<style>
+:root{--bg:#f4f6f3;--card:#fff;--txt:#131a15;--mut:#66736a;--line:#dfe5df;--acc:#12843a;--on:#fff;--hot:#b87400;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0b0f0c;--card:#141a16;--txt:#e9f3eb;--mut:#8fa095;--line:#242e27;--acc:#4cff6a;--on:#04150a;--hot:#ffc857;color-scheme:dark}}
+*{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--txt);font:16px/1.5 system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:680px;margin:auto;padding:24px 16px 140px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 14px}
+button.p{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:700}
+input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:26px}small,.mut{color:var(--mut);font-size:13px}
+.bar{height:8px;background:var(--line);border-radius:9px;margin:12px 0 16px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);transition:width .3s}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0}.chips button{white-space:nowrap;border-radius:99px}.chips .on{background:var(--txt);color:var(--bg)}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:14px;padding:4px 12px}
+h2{display:flex;align-items:center;gap:8px;font-size:14px;padding:10px 0;text-transform:uppercase;letter-spacing:.05em}
+h2 span{flex:1;cursor:pointer}
+.ic{border:0;background:none;padding:6px 8px;color:var(--mut)}
+.t{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.t input{width:22px;height:22px;accent-color:var(--acc);flex:none}
+.t p{flex:1;cursor:pointer;overflow-wrap:anywhere}.t.done p{text-decoration:line-through;color:var(--mut)}
+.star.on{color:var(--hot)}
+details summary{color:var(--mut);font-size:13px;padding:8px 0;cursor:pointer;border-top:1px solid var(--line)}
+#add{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+#add div{max-width:648px;margin:auto;display:flex;gap:8px}#add select{width:36%}#add button{flex:none}
+.ov{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:16px;z-index:5}
+.box{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:20px;width:100%;max-width:440px;display:grid;gap:10px;max-height:90vh;overflow:auto}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--txt);color:var(--bg);border-radius:12px;padding:10px 14px;display:flex;gap:12px;align-items:center;white-space:nowrap;z-index:9}
+#toast button{background:none;border:0;color:inherit;font-weight:700;text-decoration:underline;padding:0}
+</style></head><body>
+<div class="ov" id="login" hidden><form class="box" id="lForm"><h1>Mi checklist</h1>
+<input id="lEmail" type="email" placeholder="Correo" autocomplete="username" required>
+<input id="lPass" type="password" placeholder="Contraseña" autocomplete="current-password" required>
+<button class="p">Entrar</button><small id="lMsg" role="status"></small></form></div>
+<main id="app" hidden>
+<header><div><h1>Mi checklist</h1><small id="status">Conectando…</small></div><button id="bIA" class="p">✨ IA</button></header>
+<div class="bar"><i id="prog"></i></div>
+<input id="q" type="search" placeholder="Buscar tarea">
+<div class="chips" id="chips"></div>
+<div id="list"></div>
+<div class="row"><button id="bCat">+ Categoría</button><button id="bClean">Quitar hechas</button><button id="bOut">Salir</button></div>
+<form id="add"><div><select id="aCat" aria-label="Categoría"></select><input id="aTxt" placeholder="Nueva tarea" maxlength="200"><button class="p" aria-label="Añadir">+</button></div></form>
+</main>
+<div class="ov" id="edit" hidden><form class="box" id="eForm"><b>Editar tarea</b>
+<textarea id="eTxt" rows="3" required></textarea><select id="eCat" aria-label="Categoría"></select>
+<div class="row"><button type="button" id="eUp">↑ Subir</button><button type="button" id="eDown">↓ Bajar</button><button type="button" id="eDel">Borrar</button></div>
+<div class="row"><button type="button" data-close>Cancelar</button><button class="p">Guardar</button></div></form></div>
+<div class="ov" id="ia" hidden><div class="box"><b>Actualizar con una IA</b>
+<small>1. Copia esto y pégalo en Claude, ChatGPT o Gemini, diciendo qué cambiar.</small>
+<div class="row"><button class="p" id="bCopy">Copiar prompt y lista</button><button id="bDown">Descargar archivos</button></div>
+<small>2. Pega aquí el JSON que te devuelva, o sube el archivo.</small>
+<textarea id="paste" rows="6" placeholder="{ … }"></textarea><input type="file" id="file" accept=".json,application/json">
+<div class="row"><button data-close>Cerrar</button><button class="p" id="bImp">Importar</button></div></div></div>
+<div id="toast" hidden><span></span><button>Deshacer</button></div>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script>
+"use strict";
+firebase.initializeApp({apiKey:"AIzaSyBEtMYOTg4fBGyShbULdGCuW76nwlUIfiI",authDomain:"ethosgames-a1bc1.firebaseapp.com",projectId:"ethosgames-a1bc1",appId:"1:877649560017:web:598a7bc006323627ab60f0"});
+const auth=firebase.auth(),db=firebase.firestore();db.enablePersistence().catch(()=>{});
+const REF=db.collection("checklist").doc("main"),ADMIN="ericaguera02@gmail.com";
+const $=id=>document.getElementById(id),uid=()=>Math.random().toString(36).slice(2,10);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const DEF=[["Web Ethos Games","Pedir indexación de la portada","Pedir indexación de juegos-retro-gratis.html","Pedir indexación de juegos-online-gratis.html","Pedir indexación de juegos-iframe.html","Pedir a Claude la página retro con los nombres de los juegos","Añadir desde el admin los juegos sin logo ni nombre","Revisar rendimiento en Search Console (en 2 o 3 semanas)"],
+["Perfil y marca","Rellenar el perfil de GitHub","Decidir qué redes entran en el perfil","Crear un correo profesional","Enlazar Ethos Games en GitHub","Enlazar Ethos Games en el portfolio","Crear web personal con tu nombre","Profesionalizar redes sociales (vincular todo con Claude)","Preparar el currículum","Crear LinkedIn (a los 16)"],
+["Proyectos","Acabar de llenar IPC","Crear presentación Clandestinitat i Resistència","Comprobar que l'Aleix haya añadido las fotos que faltan"],
+["Personal","Preguntar a Roger lo que tiene apuntado de farmacia y pedirle que te pase algo","Preguntar a Quiqui Poesia"]];
+const PROMPT="Esta es mi checklist en JSON. Devuélveme el JSON completo actualizado con la misma estructura (categories > name, tasks > text, done, today). Si digo que algo está hecho, quítalo. Si digo que hay que hacer algo, añádelo en la categoría que mejor encaje (o crea una). today:true significa que es para hoy. No cambies nada que no te pida. Devuelve solo el JSON, sin explicaciones.\n\nMis cambios: ";
+let data,unsub,filter="all",editing,prev;
+const mk=(text,o={})=>({id:uid(),text:String(text),done:!!o.done,today:!!o.today});
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+
+auth.onAuthStateChanged(u=>{
+  const ok=!!u&&(u.email||"").toLowerCase()===ADMIN;
+  if(u&&!ok)auth.signOut();
+  $("login").hidden=ok;$("app").hidden=!ok;
+  if(ok&&!unsub)unsub=REF.onSnapshot({includeMetadataChanges:true},s=>{
+    if(!s.exists){ /* solo crear la lista si lo confirma el servidor */
+      if(!s.metadata.fromCache)REF.set({version:1,categories:DEF.map(([name,...t])=>({id:uid(),name,tasks:t.map(x=>mk(x))}))});
+      return}
+    data=s.data();
+    $("status").textContent=s.metadata.hasPendingWrites?"Guardando…":s.metadata.fromCache?"Sin conexión":"Sincronizado";
+    render()},e=>$("status").textContent="Error: "+e.code);
+  if(!ok&&unsub){unsub();unsub=null;data=null}
+});
+$("lForm").onsubmit=async e=>{e.preventDefault();$("lMsg").textContent="";
+  try{await auth.signInWithEmailAndPassword($("lEmail").value.trim(),$("lPass").value)}catch{$("lMsg").textContent="Correo o contraseña incorrectos, o sin conexión."}};
+$("bOut").onclick=()=>auth.signOut();
+
+function save(){data.updated=Date.now();render();REF.set(data).catch(e=>toast("No se pudo guardar: "+e.code))}
+function change(fn,msg){const before=JSON.stringify(data);fn();save();if(msg){prev=before;toast(msg,true)}}
+let tt;function toast(m,undo){const t=$("toast");t.firstChild.textContent=m;t.lastChild.hidden=!undo;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,5000)}
+$("toast").lastChild.onclick=()=>{data=JSON.parse(prev);$("toast").hidden=true;save()};
+const find=id=>{for(const c of data.categories){const i=c.tasks.findIndex(t=>t.id===id);if(i>-1)return{c,i,t:c.tasks[i]}}};
+
+function row(t){return `<div class="t ${t.done?"done":""}" data-id="${esc(t.id)}"><input type="checkbox" ${t.done?"checked":""} aria-label="Hecha"><p>${esc(t.text)}</p><button class="ic star ${t.today?"on":""}" aria-label="Para hoy">★</button></div>`}
+function render(){
+  if(!data)return;
+  const all=data.categories.flatMap(c=>c.tasks),done=all.filter(t=>t.done).length,q=norm($("q").value);
+  $("prog").style.width=(all.length?done/all.length*100:0)+"%";
+  const chips=[["all","Todo "+(all.length-done)],["today","★ Hoy "+all.filter(t=>t.today&&!t.done).length],...data.categories.map(c=>[c.id,c.name])];
+  if(!chips.some(c=>c[0]===filter))filter="all";
+  $("chips").innerHTML=chips.map(([k,n])=>`<button data-f="${esc(k)}" class="${k===filter?"on":""}">${esc(n)}</button>`).join("");
+  $("list").innerHTML=data.categories.filter(c=>filter==="all"||filter==="today"||filter===c.id).map(c=>{
+    const ts=c.tasks.filter(t=>norm(t.text).includes(q)&&(filter!=="today"||t.today));
+    if(!ts.length&&(q||filter==="today"))return"";
+    const open=ts.filter(t=>!t.done),fin=ts.filter(t=>t.done),shut=c.shut&&!q;
+    return `<section data-c="${esc(c.id)}"><h2><span>${shut?"▸":"▾"} ${esc(c.name)} <small>${open.length}</small></span><button class="ic ren" aria-label="Renombrar">✎</button></h2>${shut?"":open.map(row).join("")+(fin.length?`<details><summary>Hechas (${fin.length})</summary>${fin.map(row).join("")}</details>`:"")}</section>`}).join("")||'<p class="mut">No hay tareas aquí.</p>';
+  const sel=$("aCat").value,opts=data.categories.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
+  $("aCat").innerHTML=opts;if(data.categories.some(c=>c.id===sel))$("aCat").value=sel;
+}
+$("q").oninput=render;
+$("chips").onclick=e=>{const b=e.target.closest("[data-f]");if(!b)return;filter=b.dataset.f;if(data.categories.some(c=>c.id===filter))$("aCat").value=filter;render()};
+$("list").onclick=e=>{
+  const sec=e.target.closest("[data-c]");if(!sec)return;
+  const c=data.categories.find(x=>x.id===sec.dataset.c),r=e.target.closest(".t");
+  if(r){const f=find(r.dataset.id);
+    if(e.target.type==="checkbox")change(()=>f.t.done=e.target.checked,e.target.checked?"Tarea hecha":"Tarea pendiente");
+    else if(e.target.closest(".star"))change(()=>f.t.today=!f.t.today);
+    else if(e.target.closest("p")){editing=f.t.id;$("eTxt").value=f.t.text;$("eCat").innerHTML=$("aCat").innerHTML;$("eCat").value=f.c.id;$("edit").hidden=false}}
+  else if(e.target.closest(".ren")){const n=prompt("Nombre de la categoría (déjalo vacío para borrarla si no tiene tareas)",c.name);if(n===null)return;
+    if(n.trim())change(()=>c.name=n.trim());else if(!c.tasks.length)change(()=>data.categories=data.categories.filter(x=>x!==c),"Categoría borrada")}
+  else if(e.target.closest("h2"))change(()=>c.shut=!c.shut);
+};
+$("add").onsubmit=e=>{e.preventDefault();const v=$("aTxt").value.trim(),c=data&&data.categories.find(x=>x.id===$("aCat").value);if(!v||!c)return;
+  $("aTxt").value="";change(()=>c.tasks.push(mk(v,{today:filter==="today"})))};
+$("eForm").onsubmit=e=>{e.preventDefault();const f=find(editing),v=$("eTxt").value.trim();$("edit").hidden=true;if(!f||!v)return;
+  change(()=>{f.t.text=v;const to=data.categories.find(c=>c.id===$("eCat").value);if(to&&to!==f.c){f.c.tasks.splice(f.i,1);to.tasks.push(f.t)}})};
+function move(d){const f=find(editing);if(!f)return;let j=f.i+d;while(f.c.tasks[j]&&f.c.tasks[j].done!==f.t.done)j+=d;if(f.c.tasks[j])change(()=>{[f.c.tasks[f.i],f.c.tasks[j]]=[f.c.tasks[j],f.c.tasks[f.i]]})}
+$("eUp").onclick=()=>move(-1);$("eDown").onclick=()=>move(1);
+$("eDel").onclick=()=>{const f=find(editing);$("edit").hidden=true;if(f)change(()=>f.c.tasks.splice(f.i,1),"Tarea borrada")};
+$("bCat").onclick=()=>{const n=(prompt("Nombre de la categoría")||"").trim();if(n&&data)change(()=>data.categories.push({id:uid(),name:n,tasks:[]}))};
+$("bClean").onclick=()=>data&&change(()=>data.categories.forEach(c=>c.tasks=c.tasks.filter(t=>!t.done)),"Hechas quitadas");
+
+const json=()=>JSON.stringify({version:1,categories:data.categories.map(c=>({name:c.name,tasks:c.tasks.map(({text,done,today})=>({text,done,today:!!today}))}))},null,1);
+$("bIA").onclick=()=>$("ia").hidden=false;
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest(".ov").hidden=true);
+$("bCopy").onclick=()=>navigator.clipboard.writeText(PROMPT+"\n\n"+json()).then(()=>toast("Copiado: escribe tus cambios tras «Mis cambios»"),()=>toast("No se pudo copiar, usa Descargar"));
+function down(name,text){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+$("bDown").onclick=()=>{down("checklist.json",json());down("prompt-ia.txt",PROMPT)};
+$("file").onchange=async e=>{const f=e.target.files[0];if(f)$("paste").value=await f.text()};
+$("bImp").onclick=()=>{try{
+  const s=$("paste").value,j=JSON.parse(s.slice(s.indexOf("{"),s.lastIndexOf("}")+1));
+  const cats=j.categories.map(c=>({id:uid(),name:String(c.name),tasks:c.tasks.map(t=>mk(t.text,t))}));
+  change(()=>data.categories=cats,"Lista importada: "+cats.reduce((n,c)=>n+c.tasks.length,0)+" tareas");
+  $("ia").hidden=true;$("paste").value="";$("file").value="";
+ }catch{toast("Ese JSON no es válido")}};
+</script></body></html>

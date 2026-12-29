@@ -10,5 +10,8 @@ service cloud.firestore {
         && request.resource.data.url.matches('https?://.*');
       allow delete: if admin();
     }
+    match /checklist/{id} {
+      allow read, write: if admin();
+    }
   }
 }
