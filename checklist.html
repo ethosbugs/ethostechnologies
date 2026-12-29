@@ -57,7 +57,9 @@ details summary{color:var(--mut);font-size:13px;padding:8px 0;cursor:pointer;bor
 <div class="row"><button type="button" data-close>Cancelar</button><button class="p">Guardar</button></div></form></div>
 <div class="ov" id="ia" hidden><div class="box"><b>Actualizar con una IA</b>
 <small>1. Copia esto y pégalo en Claude, ChatGPT o Gemini, diciendo qué cambiar.</small>
-<div class="row"><button class="p" id="bCopy">Copiar prompt y lista</button><button id="bDown">Descargar archivos</button></div>
+<div class="row"><button class="p" id="bCopy">Copiar JSON</button><button id="bDown">Descargar JSON</button></div>
+<small>Opcional: si la IA no sabe qué hacer con el JSON, copia también el prompt.</small>
+<div class="row"><button id="bPrompt">Copiar prompt</button></div>
 <small>2. Pega aquí el JSON que te devuelva, o sube el archivo.</small>
 <textarea id="paste" rows="6" placeholder="{ … }"></textarea><input type="file" id="file" accept=".json,application/json">
 <div class="row"><button data-close>Cerrar</button><button class="p" id="bImp">Importar</button></div></div></div>
@@ -146,9 +148,10 @@ $("bClean").onclick=()=>data&&change(()=>data.categories.forEach(c=>c.tasks=c.ta
 const json=()=>JSON.stringify({version:1,categories:data.categories.map(c=>({name:c.name,tasks:c.tasks.map(({text,done,today})=>({text,done,today:!!today}))}))},null,1);
 $("bIA").onclick=()=>$("ia").hidden=false;
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest(".ov").hidden=true);
-$("bCopy").onclick=()=>navigator.clipboard.writeText(PROMPT+"\n\n"+json()).then(()=>toast("Copiado: escribe tus cambios tras «Mis cambios»"),()=>toast("No se pudo copiar, usa Descargar"));
+$("bCopy").onclick=()=>navigator.clipboard.writeText(json()).then(()=>{const b=$("bCopy");b.textContent="¡Copiado!";setTimeout(()=>b.textContent="Copiar JSON",2000)},()=>toast("No se pudo copiar, usa Descargar JSON"));
+$("bPrompt").onclick=()=>navigator.clipboard.writeText(PROMPT).then(()=>{const b=$("bPrompt");b.textContent="¡Copiado!";setTimeout(()=>b.textContent="Copiar prompt",2000)},()=>toast("No se pudo copiar el prompt"));
 function down(name,text){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-$("bDown").onclick=()=>{down("checklist.json",json());down("prompt-ia.txt",PROMPT)};
+$("bDown").onclick=()=>down("checklist.json",json());
 $("file").onchange=async e=>{const f=e.target.files[0];if(f)$("paste").value=await f.text()};
 $("bImp").onclick=()=>{try{
   const s=$("paste").value,j=JSON.parse(s.slice(s.indexOf("{"),s.lastIndexOf("}")+1));
