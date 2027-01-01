@@ -29,8 +29,9 @@ section{border-radius:24px;margin-bottom:14px;padding:4px 16px}
 h2{display:flex;align-items:center;font-size:17px;padding:10px 0;cursor:pointer}h2 span{flex:1}
 .ic{border:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:6px 8px;color:var(--mut)}
 .t{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--g)}
-.t input{appearance:none;-webkit-appearance:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--mut);flex:none;cursor:pointer;display:grid;place-items:center}
-.t input:checked{background:#fff}.t input:checked::after{content:"✓";color:var(--ink);font-weight:800}
+.t input{appearance:none;-webkit-appearance:none;width:26px;height:26px;border-radius:9px;border:2px solid rgba(255,255,255,.55);background:rgba(255,255,255,.08);flex:none;cursor:pointer;position:relative;transition:background .2s,transform .12s}
+.t input:active{transform:scale(.88)}.t input:checked{background:#fff;border-color:#fff;box-shadow:0 3px 10px rgba(70,20,0,.3)}
+.t input:checked::after{content:"";position:absolute;left:7px;top:3px;width:6px;height:12px;border:solid var(--ink);border-width:0 3px 3px 0;border-radius:1px;transform:rotate(45deg)}
 .t p{flex:1;cursor:pointer;overflow-wrap:anywhere}.t.done p{text-decoration:line-through;opacity:.6}
 .star{opacity:.45}.star.on{opacity:1;color:#ffe066}
 details summary{color:var(--mut);font-size:13px;padding:9px 0;cursor:pointer;border-top:1px solid var(--g)}
@@ -43,9 +44,8 @@ details summary{color:var(--mut);font-size:13px;padding:9px 0;cursor:pointer;bor
 .row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1}
 #toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:rgba(110,35,3,.85);border-radius:99px;padding:10px 18px;display:flex;gap:14px;align-items:center;width:max-content;max-width:calc(100% - 24px);z-index:9}
 #toast button{background:none;border:0;box-shadow:none;padding:0;text-decoration:underline}
-.t .pm{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mut);cursor:pointer}.t .pm input{appearance:auto;-webkit-appearance:auto;width:18px;height:18px;border:0;border-radius:4px;accent-color:#ffe066}.t .pm input::after{content:none!important}
 .t p small{display:block}.hist{display:flex;flex-wrap:wrap;gap:4px;padding:4px 0 14px}.hist i{width:16px;height:16px;border-radius:5px;background:var(--g);overflow:hidden}.hist b{display:block;height:100%;background:#fff}
-#add .fx{display:flex;align-items:center;gap:6px;font-size:13px;flex:none}#add .fx input{width:20px;height:20px}
+.sw{display:flex;align-items:center;gap:10px}.sw input{width:20px;height:20px;accent-color:#ffe066}
 @media(min-width:900px){main{max-width:1040px}#list{columns:2;column-gap:14px}#list section{break-inside:avoid}}
 </style></head><body>
 <div class="ov" id="login" hidden><form class="box" id="lForm"><h1>Mi checklist</h1>
@@ -58,7 +58,7 @@ details summary{color:var(--mut);font-size:13px;padding:9px 0;cursor:pointer;bor
 <div class="chips" id="chips"></div>
 <div id="list"></div>
 <div class="foot"><button id="bCat">+ Categoría</button><button id="bClean">Quitar hechas</button><button id="bOut">Salir</button></div>
-<form id="add"><div><select id="aCat" aria-label="Categoría"></select><label class="fx" id="aFx" hidden><input type="checkbox" id="aPerm">Fija</label><input id="aTxt" placeholder="Nueva tarea" maxlength="200"><button class="p" aria-label="Añadir">+</button></div></form>
+<form id="add"><div><select id="aCat" aria-label="Categoría"></select><input id="aTxt" placeholder="Nueva tarea" maxlength="200"><button class="p" aria-label="Añadir">+</button></div></form>
 </main>
 <div class="ov" id="edit" hidden><form class="box" id="eForm"><b>Editar tarea</b>
 <textarea id="eTxt" rows="3" required></textarea><select id="eCat" aria-label="Categoría"></select>
@@ -69,6 +69,8 @@ details summary{color:var(--mut);font-size:13px;padding:9px 0;cursor:pointer;bor
 <button id="bPrompt">Copiar prompt (opcional)</button>
 <textarea id="paste" rows="5" placeholder="Pega aquí el JSON actualizado" aria-label="JSON actualizado"></textarea>
 <div class="row"><button data-close>Cerrar</button><button class="p" id="bImp">Importar</button></div></div></div>
+<div class="ov" id="dEdit" hidden><form class="box" id="dForm"><b>Editar hábito</b><input id="dTxt" maxlength="200" required aria-label="Nombre"><label class="sw"><input type="checkbox" id="dPerm">Fijo (se repite cada día)</label>
+<div class="row"><button type="button" id="dDel">Borrar</button><button type="button" data-close>Cancelar</button><button class="p">Guardar</button></div></form></div>
 <div id="toast" hidden><span></span><button>Deshacer</button></div>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
@@ -90,14 +92,18 @@ const act=()=>data.daily.filter(h=>h.perm||h.day===ymd()),isDone=h=>h.days.inclu
 const streak=h=>{let i=isDone(h)?0:1,n=0;while(h.days.includes(ymd(i++)))n++;return n};
 const mkD=(text,perm,id=uid())=>({id,text:String(text),perm:!!perm,day:ymd(),days:[]});
 const setDone=(h,v)=>{h.days=h.days.filter(d=>d!==ymd()).concat(v?[ymd()]:[]).slice(-400)};
-function daily(fn,msg){change(()=>{fn();data.daily=act();const a=data.daily;(data.log=data.log||{})[ymd()]=a.length?Math.round(100*a.filter(isDone).length/a.length):0},msg)}
+const starred=()=>data.categories.flatMap(c=>c.tasks.filter(t=>t.today&&(!t.done||t.doneDay===ymd())).map(t=>({c,t})));
+const todayAll=()=>[...act().map(isDone),...starred().map(x=>x.t.done)];
+function daily(fn,msg){change(()=>{fn();data.daily=act();const a=todayAll();(data.log=data.log||{})[ymd()]=a.length?Math.round(100*a.filter(Boolean).length/a.length):0},msg)}
 function renderDaily(){
-  const a=act(),n=a.filter(isDone).length,log=data.log||{};
-  $("prog").style.width=(a.length?n/a.length*100:0)+"%";
-  const row=h=>`<div class="t ${isDone(h)?"done":""}" data-id="${esc(h.id)}"><input type="checkbox" data-k="done" ${isDone(h)?"checked":""} aria-label="Hecha"><p>${esc(h.text)}${h.perm?`<small>🔥 ${streak(h)} · ${[...Array(7).keys()].filter(i=>h.days.includes(ymd(i))).length}/7 días</small>`:""}</p><label class="pm"><input type="checkbox" data-k="perm" ${h.perm?"checked":""}>Fija</label><button class="ic del" aria-label="Borrar">✕</button></div>`;
-  const group=(t,l)=>`<section><h2><span>${t} <small>${l.filter(h=>!isDone(h)).length}</small></span></h2>${l.map(row).join("")||'<p class="mut">Nada por aquí.</p>'}</section>`;
+  const a=act(),st=starred(),all=todayAll(),n=all.filter(Boolean).length,log=data.log||{};
+  $("prog").style.width=(all.length?n/all.length*100:0)+"%";
+  const line=(id,done,text,sub,star)=>`<div class="t ${done?"done":""}" data-id="${esc(id)}"><input type="checkbox" ${done?"checked":""} aria-label="Hecha"><p>${esc(text)}${sub?`<small>${esc(sub)}</small>`:""}</p>${star?'<button class="ic star on" aria-label="Quitar de hoy">★</button>':""}</div>`;
+  const hab=h=>line(h.id,isDone(h),h.text,h.perm&&streak(h)?"🔥 "+streak(h):"");
+  const group=(t,l,left)=>`<section><h2><span>${t} <small>${left}</small></span></h2>${l.join("")||'<p class="mut">Nada por aquí.</p>'}</section>`;
+  const fix=a.filter(h=>h.perm),one=a.filter(h=>!h.perm);
   const hist=[...Array(30).keys()].reverse().map(i=>{const d=ymd(i),p=+log[d]||0;return `<i title="${d}: ${p}%"><b style="opacity:${p/100}"></b></i>`}).join("");
-  $("list").innerHTML=group("Fijas",a.filter(h=>h.perm))+group("Solo hoy",a.filter(h=>!h.perm))+`<section><h2><span>Progreso · hoy ${n}/${a.length}</span></h2><div class="hist">${hist}</div></section>`;
+  $("list").innerHTML=group("Hábitos",fix.map(hab),fix.filter(h=>!isDone(h)).length)+group("★ Hoy",[...one.map(hab),...st.map(({c,t})=>line(t.id,t.done,t.text,c.name,true))],one.filter(h=>!isDone(h)).length+st.filter(x=>!x.t.done).length)+`<section><h2><span>Progreso · hoy ${n}/${all.length}</span></h2><div class="hist">${hist}</div></section>`;
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&data)render()});
 const PROMPT="Esta es mi checklist en JSON. Devuélveme el JSON completo actualizado con la misma estructura (categories > name, tasks > text, done, today). Si digo que algo está hecho, quítalo. Si digo que hay que hacer algo, añádelo en la categoría que mejor encaje (o crea una). today:true significa que es para hoy. No cambies nada que no te pida. daily es mi checklist diaria (id, text, permanent, done): permanent:true se queda cada día y false es solo para hoy. Conserva los id. Devuelve solo el JSON, sin explicaciones.\n\nMis cambios: ";
@@ -133,10 +139,10 @@ function render(){
   if(!data)return;
   const all=data.categories.flatMap(c=>c.tasks),done=all.filter(t=>t.done).length;
   $("prog").style.width=(all.length?done/all.length*100:0)+"%";
-  const chips=[["daily","☀ Diario "+act().filter(h=>!isDone(h)).length],["all","Todo "+(all.length-done)],["today","★ Hoy "+all.filter(t=>t.today&&!t.done).length],...data.categories.map(c=>[c.id,c.name])];
+  const chips=[["daily","☀ Diario "+todayAll().filter(d=>!d).length],["all","Todo "+(all.length-done)],...data.categories.map(c=>[c.id,c.name])];
   if(!chips.some(c=>c[0]===filter))filter="all";
   $("chips").innerHTML=chips.map(([k,n])=>`<button data-f="${esc(k)}" class="${k===filter?"on":""}">${esc(n)}</button>`).join("")+'<button data-new>+ Categoría</button>';
-  const isD=filter==="daily";$("aCat").hidden=isD;$("aFx").hidden=!isD;$("bClean").hidden=isD;$("bCat").hidden=isD;
+  const isD=filter==="daily";$("aCat").hidden=isD;$("bClean").hidden=isD;$("bCat").hidden=isD;
   if(isD)return renderDaily();
   $("list").innerHTML=data.categories.filter(c=>filter==="all"||filter==="today"||filter===c.id).map(c=>{
     const ts=c.tasks.filter(t=>filter!=="today"||t.today);
@@ -148,16 +154,14 @@ function render(){
 }
 $("chips").onclick=e=>{if(e.target.closest("[data-new]"))return $("bCat").onclick();const b=e.target.closest("[data-f]");if(!b)return;filter=b.dataset.f;if(data.categories.some(c=>c.id===filter))$("aCat").value=filter;render()};
 $("list").onclick=e=>{
-  if(filter==="daily"){const r=e.target.closest(".t"),h=r&&data.daily.find(x=>x.id===r.dataset.id);if(!h)return;const k=e.target.dataset.k,v=e.target.checked;
-    if(k==="done")daily(()=>setDone(h,v));
-    else if(k==="perm")daily(()=>{h.perm=v;h.day=ymd()});
-    else if(e.target.closest(".del"))daily(()=>data.daily=data.daily.filter(x=>x!==h),"Borrada");
-    else if(e.target.closest("p")){const t=(prompt("Editar",h.text)||"").trim();if(t)daily(()=>h.text=t)}
+  if(filter==="daily"){const r=e.target.closest(".t");if(!r)return;const id=r.dataset.id,h=data.daily.find(x=>x.id===id),f=!h&&find(id),box=e.target.type==="checkbox",v=e.target.checked;
+    if(h){if(box)daily(()=>setDone(h,v));else if(e.target.closest("p")){editing=id;$("dTxt").value=h.text;$("dPerm").checked=h.perm;$("dEdit").hidden=false}}
+    else if(f){if(box)daily(()=>{f.t.done=v;f.t.doneDay=ymd()});else if(e.target.closest(".star"))daily(()=>f.t.today=false,"Quitada de hoy");else if(e.target.closest("p")){editing=id;$("eTxt").value=f.t.text;$("eCat").innerHTML=$("aCat").innerHTML;$("eCat").value=f.c.id;$("edit").hidden=false}}
     return}
   const sec=e.target.closest("[data-c]");if(!sec)return;
   const c=data.categories.find(x=>x.id===sec.dataset.c),r=e.target.closest(".t");
   if(r){const f=find(r.dataset.id);
-    if(e.target.type==="checkbox")change(()=>f.t.done=e.target.checked,e.target.checked?"Tarea hecha":"Tarea pendiente");
+    if(e.target.type==="checkbox")change(()=>{f.t.done=e.target.checked;f.t.doneDay=ymd()},e.target.checked?"Tarea hecha":"Tarea pendiente");
     else if(e.target.closest(".star"))change(()=>f.t.today=!f.t.today);
     else if(e.target.closest("p")){editing=f.t.id;$("eTxt").value=f.t.text;$("eCat").innerHTML=$("aCat").innerHTML;$("eCat").value=f.c.id;$("edit").hidden=false}}
   else if(e.target.closest(".ren")){const n=prompt("Nombre de la categoría (déjalo vacío para borrarla)",c.name);if(n===null)return;
@@ -165,7 +169,7 @@ $("list").onclick=e=>{
   else if(e.target.closest("h2"))change(()=>c.shut=!c.shut);
 };
 $("add").onsubmit=e=>{e.preventDefault();const v=$("aTxt").value.trim();
-  if(filter==="daily"){if(v&&data){$("aTxt").value="";const p=$("aPerm").checked;daily(()=>data.daily.push(mkD(v,p)))}return}
+  if(filter==="daily"){if(v&&data){$("aTxt").value="";daily(()=>data.daily.push(mkD(v,false)))}return}
   const c=data&&data.categories.find(x=>x.id===$("aCat").value);if(!v||!c)return;
   $("aTxt").value="";change(()=>c.tasks.push(mk(v,{today:filter==="today"})))};
 $("eForm").onsubmit=e=>{e.preventDefault();const f=find(editing),v=$("eTxt").value.trim();$("edit").hidden=true;if(!f||!v)return;
@@ -173,6 +177,8 @@ $("eForm").onsubmit=e=>{e.preventDefault();const f=find(editing),v=$("eTxt").val
 function move(d){const f=find(editing);if(!f)return;let j=f.i+d;while(f.c.tasks[j]&&f.c.tasks[j].done!==f.t.done)j+=d;if(f.c.tasks[j])change(()=>{[f.c.tasks[f.i],f.c.tasks[j]]=[f.c.tasks[j],f.c.tasks[f.i]]})}
 $("eUp").onclick=()=>move(-1);$("eDown").onclick=()=>move(1);
 $("eDel").onclick=()=>{const f=find(editing);$("edit").hidden=true;if(f)change(()=>f.c.tasks.splice(f.i,1),"Tarea borrada")};
+$("dForm").onsubmit=e=>{e.preventDefault();const h=data.daily.find(x=>x.id===editing),v=$("dTxt").value.trim();$("dEdit").hidden=true;if(h&&v)daily(()=>{h.text=v;h.perm=$("dPerm").checked;h.day=ymd()})};
+$("dDel").onclick=()=>{$("dEdit").hidden=true;daily(()=>data.daily=data.daily.filter(x=>x.id!==editing),"Borrado")};
 $("bCat").onclick=()=>{const n=(prompt("Nombre de la categoría")||"").trim();if(n&&data)change(()=>data.categories.push({id:uid(),name:n,tasks:[]}))};
 $("bClean").onclick=()=>data&&change(()=>data.categories.forEach(c=>c.tasks=c.tasks.filter(t=>!t.done)),"Hechas quitadas");
 
